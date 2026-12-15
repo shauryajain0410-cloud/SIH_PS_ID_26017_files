@@ -1,4 +1,4 @@
-import {
+import type {
   OverviewData,
   ProjectListItem,
   ProjectDetail,
@@ -38,7 +38,7 @@ export async function fetchProjects(params?: {
   page_size?: number;
   sort_by?: string;
   sort_order?: string;
-}): Promise<{
+}, signal?: AbortSignal): Promise<{
   total_count: number;
   page: number;
   page_size: number;
@@ -86,6 +86,7 @@ export async function fetchProjects(params?: {
   }
 
   const res = await fetch(url.toString(), {
+    signal,
     headers: { ...getAuthHeader() },
     cache: "no-store",
   });
@@ -277,7 +278,7 @@ export async function loginApi(username: string, password: string): Promise<{
   return res.json();
 }
 
-import { NewProjectInput, NewProjectPrediction } from "./types";
+import type { NewProjectInput, NewProjectPrediction } from "./types";
 
 export async function predictNewProject(
   input: NewProjectInput

@@ -16,7 +16,8 @@ def get_projects(
     page_size: int = Query(25, ge=1, le=200),
     sort_by: str = Query("predicted_delay_probability"),
     sort_order: str = Query("desc"),
-    user: Optional[User] = Depends(get_current_user_optional)
+    user: Optional[User] = Depends(get_current_user_optional),
+    data_completeness: Optional[str] = Query(None, description="Filter by evidence coverage: Complete Data, Partial Data, Sparse Data")
 ):
     """
     Sortable and filterable table of projects from infra_projects_inference_unlabeled.csv.
@@ -37,6 +38,7 @@ def get_projects(
         sector=sector,
         risk=risk,
         confidence_tier=confidence_tier,
+        data_completeness=data_completeness,
         search=search,
         page=page,
         page_size=page_size,

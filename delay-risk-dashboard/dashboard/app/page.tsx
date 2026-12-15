@@ -14,6 +14,7 @@ import {
   fetchRegionalAnalytics,
   fetchAlerts,
 } from "@/lib/api";
+import { runProjectRequest } from "@/lib/project-request";
 import { PredictNewProjectForm } from "@/predict-new-project-form";
 
 import { Sidebar, NavSection } from "@/components/sidebar";
@@ -93,59 +94,40 @@ export default function DashboardPage() {
     loadGlobalData();
   }, [loadGlobalData]);
 
-  // Load Filtered Projects for Register Table
-const loadProjects = useCallback(() => {
-  setLoadingProjects(true);
+  // Load filtered project rows; abort and ignore obsolete requests.
+  useEffect(() => {
+    setLoadingProjects(true);
+    setProjects([]);
 
-  // Clear old rows immediately so stale projects
-  // cannot remain visible while the filtered request loads.
-  setProjects([]);
-
-  fetchProjects({
-    region,
-    sector,
-    risk,
-    data_completeness: dataCompleteness,
-    search,
-    page,
-    page_size: pageSize,
-    sort_by: sortBy,
-    sort_order: sortOrder,
-  })
-    .then((data) => {
-      setProjects(data.projects);
-      setTotalCount(data.total_count);
-      setTotalPages(data.total_pages);
-    })
-    .catch((err) => {
-      console.error("Failed to fetch projects:", err);
-      setProjects([]);
-      setTotalCount(0);
-      setTotalPages(1);
-      setApiError(
-        err.message || "Failed to load the project risk register."
-      );
-    })
-    .finally(() => {
-      setLoadingProjects(false);
-    });
-}, [
-  region,
-  sector,
-  risk,
-  dataCompleteness,
-  search,
-  page,
-  pageSize,
-  sortBy,
-  sortOrder,
-]);
-
-useEffect(() => {
-  setLoadingProjects(true);
-
-  loadProjects();
-}, [loadProjects]);
+    return runProjectRequest(
+      (signal) => fetchProjects({
+        region,
+        sector,
+        risk,
+        data_completeness: dataCompleteness,
+        search,
+        page,
+        page_size: pageSize,
+        sort_by: sortBy,
+        sort_order: sortOrder,
+      }, signal),
+      {
+        success: (data) => {
+          setProjects(data.projects);
+          setTotalCount(data.total_count);
+          setTotalPages(data.total_pages);
+        },
+        failure: (err) => {
+          console.error("Failed to fetch projects:", err);
+          setProjects([]);
+          setTotalCount(0);
+          setTotalPages(1);
+          setApiError(err instanceof Error ? err.message : "Failed to load the project risk register.");
+        },
+        settled: () => setLoadingProjects(false),
+      },
+    );
+  }, [region, sector, risk, dataCompleteness, search, page, pageSize, sortBy, sortOrder]);
 
   // Handle Role Change
   const handleRoleChange = (newUser: UserProfile) => {
