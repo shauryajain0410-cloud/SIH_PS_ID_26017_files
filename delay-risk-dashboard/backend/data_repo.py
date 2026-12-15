@@ -13,6 +13,7 @@ import numpy as np
 import pandas as pd
 
 from ml_engine import get_ml_engine, DROP_COLS
+from evidence_coverage import add_evidence_coverage
 from recommendation_rules import (
     get_recommendations_for_drivers,
     get_friendly_driver_name,
@@ -238,10 +239,11 @@ class DataRepository:
         page: int = 1,
         page_size: int = 25,
         sort_by: str = "predicted_delay_probability",
-        sort_order: str = "desc"
+        sort_order: str = "desc",
+        data_completeness: Optional[str] = None
     ) -> Dict[str, Any]:
         """Filtered, paginated project register from inference pool."""
-        filtered = self.infer_df.copy()
+        filtered = add_evidence_coverage(self.infer_df)
 
         if region and region != "All":
             filtered = filtered[filtered["region_final"] == region]
@@ -251,6 +253,8 @@ class DataRepository:
             filtered = filtered[filtered["risk_category"].str.lower() == risk.lower()]
         if confidence_tier and confidence_tier != "All":
             filtered = filtered[filtered["label_confidence_tier"] == confidence_tier]
+        if data_completeness and data_completeness != "All":
+            filtered = filtered[filtered["data_completeness"] == data_completeness]
         if search:
             s = search.strip().lower()
             filtered = filtered[
@@ -284,6 +288,8 @@ class DataRepository:
                 "predicted_delay_pct": float(r["predicted_delay_pct"]),
                 "risk_category": str(r["risk_category"]),
                 "label_confidence_tier": str(r.get("label_confidence_tier", "unknown")),
+                "data_completeness": str(r["data_completeness"]),
+                "missing_field_count": int(r["missing_field_count"]),
                 "original_cost_crore": float(r.get("original_cost_crore", 0) or 0),
                 "physical_progress_pct": float(r.get("physical_progress_pct", 0) or 0),
                 "land_acquisition_pct": float(r.get("land_acquisition_pct", 0) or 0),

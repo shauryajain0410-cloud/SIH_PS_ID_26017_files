@@ -1,64 +1,45 @@
-# Project Delay Risk Register — SIH PS 26017
+# SIH 26017 | Delay Risk Dashboard
 
-A Next.js dashboard for the delay-risk predictions produced by the ML
-pipeline (`train_model.py` / `explain_and_score.py`). Built and
-production-build-tested locally — no v0 involved, plain hand-written code.
+The Next.js frontend of the land acquisition delay-risk analytics team project. It connects to FastAPI for live project and regional data, rather than relying solely on the older static JSON snapshot in this folder.
 
-Data used: `/data/summary.json` and `/data/projects.json` — your real model
-output (top 500 highest-risk projects, plus region/sector/feature-importance
-summaries). To refresh with a new model run, just overwrite those two files
-with the same shape (see `lib/types.ts`) and redeploy.
+## Features
 
-## Run locally
+- Executive KPI and trend charts, regional GIS analytics and comparative matrices.
+- Project register with region, sector, risk, evidence-coverage and search filters; sortable and paginated results.
+- Project detail drawer with risk explanation, recommendations and supporting narrative/audit context.
+- Early-warning alerts, model governance, new-project prediction and QSPR / PAIMANA PDF workflow.
+
+See the [root README](../../README.md) for architecture, training, recorded metrics and backend startup.
+
+## Local development
+
+With a backend running on port 8000:
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
-Open http://localhost:3000
+Open `http://localhost:3000`. Set `NEXT_PUBLIC_API_URL` in a local `.env.local` to override the API origin, and optionally `NEXT_PUBLIC_QSPR_API_URL` if the QSPR service runs separately. Do not put secrets in public frontend variables.
 
-## Deploy on Vercel
+## Verification
 
-1. Push this folder to a new GitHub repo.
-2. Go to https://vercel.com/new, import the repo.
-3. Framework preset auto-detects as Next.js — no config needed. Click Deploy.
+```bash
+# Requires Node.js 22.13+ for TypeScript stripping
+node --experimental-strip-types --test tests/project-register.test.mjs
+npm run build
+```
 
-## Deploy on Netlify
+The focused regression tests cover request cancellation, late-response protection and the existing filtering/pagination API contract. They run with mock fetch responses and do not claim to exercise the hosted model.
 
-1. Push this folder to a new GitHub repo.
-2. Go to https://app.netlify.com, "Add new site" → "Import an existing project".
-3. Build command: `npm run build`. Publish directory: `.next`.
-4. Netlify auto-detects Next.js and installs the required adapter — click Deploy.
+## Deployment
 
-## What's in here
+The Next.js application can be deployed separately from the Python service. Configure the frontend root as `delay-risk-dashboard/dashboard`, install locked dependencies with `npm ci`, build with `npm run build`, and point the public API variables to the deployed backend. The repository includes a Netlify configuration. Ensure the backend allows the frontend origin and review the storage/authentication setup before a public deployment.
 
-- `app/page.tsx` — the dashboard: KPI strip, region/sector risk charts,
-  global feature-importance chart, filterable/sortable project register
-  table, and a project detail slide-over panel with SHAP drivers +
-  recommended actions.
-- `components/` — each piece above as its own component.
-- `data/` — your real prediction data, static JSON (no backend needed).
-- `lib/types.ts`, `lib/format.ts` — shared types and formatting helpers.
+## Source layout
 
-## Design notes
-
-Palette and type deliberately avoid the generic AI-dashboard look (no
-cream-background/terracotta-accent, no shadow-heavy card grid). Instead:
-a paper/ledger register aesthetic — hairline rules instead of drop
-shadows, a serif (Source Serif 4) for headings paired with a data-dense
-sans (IBM Plex Sans), a steel-teal accent, and red/amber/green reserved
-strictly for risk signaling. Responsive down to mobile; sidebar collapses
-on small screens; keyboard focus is visible; reduced-motion is respected.
-
-## Known gaps vs. the PDF (by design — frontend-only scope)
-
-- **GIS map view** and **Alerts & notifications** are placeholder nav items
-  with a "not built yet" note — they need project lat/long and a connected
-  SMS/email service respectively, which are backend/data concerns, not
-  frontend ones.
-- **Role-based access / audit trails** need real auth (e.g. NextAuth,
-  Clerk) and a backend — out of scope for a static dashboard.
-- Currently reads a **static JSON snapshot**. To make it reflect new model
-  runs automatically without redeploying, replace the JSON imports in
-  `app/page.tsx` with a fetch to an API route backed by a database.
+- `app/page.tsx`: dashboard orchestration and filter state.
+- `components/`: navigation, charts, tables, detail and QSPR views.
+- `lib/api.ts`: typed API client; `lib/project-request.ts`: cancellation and stale-response protection.
+- `lib/qspr-api.ts`: independent report-processing API client.
+- `app/api/audit/route.ts`: SQLite audit API.
